@@ -1,212 +1,261 @@
 {
   "ai": {
-    "provider": "deepseek",
-    "model": "deepseek-v4-flash",
-    "base_url": "https://api.deepseek.com",
-    "api_key_env": "DEEPSEEK_API_KEY",
-    "temperature": 0.3,
-    "max_tokens": 8192,
-    "throttle_sec": 1,
-    "languages": [
-      "zh",
-      "en"
+    "models": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-lite",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.7-flash",
+        "api_key_env": "GOOGLE_API_KEY"
+      }
     ],
-    "analysis_concurrency": 5,
-    "enrichment_concurrency": 5
+    "temperature": 0.3,
+    "max_tokens": 4096,
+    "throttle_sec": 4.2,
+    "analysis_concurrency": 1,
+    "enrichment_concurrency": 1,
+    "languages": ["ko"]
   },
   "processing": {
     "profiles_dir": "profiles",
-    "default_profile": "tech-news",
+    "default_profile": "redteam-sec",
     "profile_settings": {
-      "tech-news": {
-        "threshold": 7.0,
+      "kr-security": {
+        "threshold": 6.0,
         "topic_dedup": true
       },
-      "tech-blog": {
-        "threshold": 4.0,
-        "topic_dedup": false
+      "redteam-sec": {
+        "threshold": 6.0,
+        "topic_dedup": true
       },
-      "finance-news": {
-        "threshold": 7.0,
+      "ai-dev-trend": {
+        "threshold": 6.5,
         "topic_dedup": true
       }
     }
   },
+  "display": {
+    "icon_style": "emoji"
+  },
+  "email": {
+    "enabled": false,
+    "smtp_server": "smtp.example.com",
+    "smtp_port": 465,
+    "imap_server": "imap.example.com",
+    "imap_port": 993,
+    "email_address": "unused@example.com"
+  },
   "sources": {
     "github": [
-      {
-        "type": "user_events",
-        "username": "karpathy",
-        "enabled": true,
-        "profile": "tech-news"
-      },
       {
         "type": "repo_releases",
         "owner": "vllm-project",
         "repo": "vllm",
         "enabled": true,
-        "profile": "tech-news"
+        "profile": "ai-dev-trend"
       },
       {
         "type": "repo_releases",
-        "owner": "sgl-project",
-        "repo": "sglang",
+        "owner": "astral-sh",
+        "repo": "uv",
         "enabled": true,
-        "profile": "tech-news"
+        "profile": "ai-dev-trend"
       },
       {
         "type": "repo_releases",
-        "owner": "triton-lang",
-        "repo": "triton",
+        "owner": "rust-lang",
+        "repo": "rust",
         "enabled": true,
-        "profile": "tech-news"
-      },
-      {
-        "type": "trending",
-        "enabled": true,
-        "category": "github-trending",
-        "profile": "tech-news"
+        "profile": "ai-dev-trend"
       }
     ],
     "hackernews": {
       "enabled": true,
-      "fetch_top_stories": 30,
-      "min_score": 150,
-      "profile": "tech-news"
+      "fetch_top_stories": 15,
+      "min_score": 100,
+      "profile": ["redteam-sec", "ai-dev-trend"]
     },
     "rss": [
+      {
+        "name": "보안뉴스",
+        "url": "https://www.boannews.com/rss/allArticle.xml",
+        "enabled": true,
+        "category": "kr-security",
+        "profile": "kr-security"
+      },
+      {
+        "name": "데일리시큐",
+        "url": "https://www.dailysecu.com/rss/allArticle.xml",
+        "enabled": true,
+        "category": "kr-security",
+        "profile": "kr-security"
+      },
+      {
+        "name": "KISA KNVD 보안공지",
+        "url": "https://knvd.krcert.or.kr/rss/security/notice",
+        "enabled": true,
+        "category": "kr-security",
+        "profile": "kr-security"
+      },
+      {
+        "name": "The Hacker News",
+        "url": "https://feeds.feedburner.com/TheHackersNews",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "BleepingComputer",
+        "url": "https://www.bleepingcomputer.com/feed/",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "PortSwigger Research",
+        "url": "https://portswigger.net/research/rss",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "Google Project Zero",
+        "url": "https://googleprojectzero.blogspot.com/feeds/posts/default",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "Krebs on Security",
+        "url": "https://krebsonsecurity.com/feed/",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "Schneier on Security",
+        "url": "https://www.schneier.com/feed/atom/",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
+        "name": "LWN.net",
+        "url": "https://lwn.net/headlines/rss",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": ["redteam-sec", "ai-dev-trend"]
+      },
+      {
+        "name": "GitHub Trending - Daily",
+        "url": "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml",
+        "enabled": true,
+        "category": "ai-dev-trend",
+        "profile": "ai-dev-trend"
+      },
+      {
+        "name": "GeekNews",
+        "url": "https://news.hada.io/rss/news",
+        "enabled": true,
+        "category": "ai-dev-trend",
+        "profile": ["ai-dev-trend", "redteam-sec"]
+      },
       {
         "name": "Simon Willison",
         "url": "https://simonwillison.net/atom/everything/",
         "enabled": true,
-        "category": "ai-tools",
-        "profile": "tech-news"
-      },
-      {
-        "name": "vLLM Blog",
-        "url": "https://vllm.ai/blog/rss.xml",
-        "enabled": true,
-        "category": "llm-inference",
-        "profile": "tech-blog",
-        "content_extractor": "trafilatura"
-      },
-      {
-        "name": "Sean Goedecke",
-        "url": "https://www.seangoedecke.com/rss.xml",
-        "enabled": true,
-        "category": "software-engineering",
-        "profile": "tech-blog",
-        "content_extractor": "trafilatura"
-      },
-      {
-        "name": "CNBC Finance",
-        "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
-        "enabled": true,
-        "category": "finance",
-        "profile": "finance-news",
-        "content_extractor": "trafilatura"
-      },
-      {
-        "name": "Semianalysis",
-        "url": "https://newsletter.semianalysis.com/feed",
-        "enabled": true,
-        "category": "semiconductors",
-        "profile": "tech-news"
-      },
-      {
-        "name": "LWN.net",
-        "url": "https://lwn.net/headlines/full_text?key=${LWN_KEY}",
-        "enabled": true,
-        "category": "linux-kernel",
-        "profile": "tech-news"
+        "category": "ai-dev-trend",
+        "profile": ["ai-dev-trend", "redteam-sec"]
       }
     ],
-    "reddit": {
+    "google_news": {
       "enabled": true,
-      "subreddits": [
-        {
-          "subreddit": "MachineLearning",
-          "enabled": true,
-          "sort": "hot",
-          "time_filter": "day",
-          "fetch_limit": 10,
-          "min_score": 60,
-          "profile": "tech-news"
-        },
-        {
-          "subreddit": "LocalLLaMA",
-          "enabled": true,
-          "sort": "hot",
-          "time_filter": "day",
-          "fetch_limit": 10,
-          "min_score": 60,
-          "profile": "tech-news"
-        }
-      ],
+      "query": "(해킹 OR 랜섬웨어 OR 개인정보유출 OR 보안사고 OR 취약점 OR 침해사고) (site:edaily.co.kr OR site:etnews.com OR site:zdnet.co.kr)",
+      "language": "ko",
+      "country": "KR",
+      "ceid": "KR:ko",
+      "max_results": 12,
+      "category": "kr-security",
+      "profile": "kr-security"
+    },
+    "reddit": {
+      "enabled": false,
+      "subreddits": [],
       "users": [],
-      "fetch_comments": 10
+      "fetch_comments": 0
+    },
+    "twitter": {
+      "enabled": false
+    },
+    "openbb": {
+      "enabled": false
     },
     "telegram": {
-      "enabled": true,
-      "channels": [
-        {
-          "channel": "zaihuapd",
-          "enabled": true,
-          "fetch_limit": 20,
-          "profile": ["tech-news", "finance-news"]
-        }
-      ]
+      "enabled": false
+    },
+    "gdelt": {
+      "enabled": false
     }
   },
   "collection": {
     "time_window_hours": 24
   },
   "digest": {
-    "max_items": null,
+    "max_items": 17,
+    "group_by": "profile",
     "profile_order": [
-      "tech-news",
-      "tech-blog",
-      "finance-news"
+      "kr-security",
+      "redteam-sec",
+      "ai-dev-trend"
     ],
-    "category_groups": {},
+    "category_groups": {
+      "kr-security": {
+        "name": "국내 보안 사건사고",
+        "categories": ["kr-security"],
+        "limit": 5
+      },
+      "redteam-sec": {
+        "name": "글로벌 레드팀·보안",
+        "categories": ["redteam-sec"],
+        "limit": 7
+      },
+      "ai-dev-trend": {
+        "name": "AI·개발 트렌드",
+        "categories": ["ai-dev-trend"],
+        "limit": 5
+      }
+    },
     "default_group": "other",
-    "default_group_limit": null
+    "default_group_limit": 3
   },
   "webhook": {
     "enabled": true,
     "url_env": "HORIZON_WEBHOOK_URL",
     "delivery": "summary_and_items",
     "overview_position": "last",
-    "platform": "feishu",
-    "layout": "collapsible",
+    "platform": "generic",
+    "layout": "markdown",
     "fallback_layout": "markdown",
-    "languages": [
-      "zh"
-    ],
+    "languages": ["ko"],
     "request_body": {
-      "msg_type": "interactive",
-      "card": {
-        "schema": "2.0",
-        "config": {
-          "wide_screen_mode": true
-        },
-        "header": {
-          "title": {
-            "tag": "plain_text",
-            "content": "#{message_title}"
-          },
-          "template": "blue"
-        },
-        "body": {
-          "elements": [
-            {
-              "tag": "markdown",
-              "content": "#{summary}"
-            }
-          ]
-        }
-      }
+      "text": "*#{message_title}*\n\n#{summary?limit=3500&split=\n\n}"
     },
     "headers": ""
+  },
+  "wechat": {
+    "enabled": false
   }
 }

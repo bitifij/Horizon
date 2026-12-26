@@ -227,6 +227,41 @@ LABELS = {
             "3. Vérifier que le modèle d'IA fonctionne correctement\n"
         ),
     },
+    "ko": {
+        "header": "Horizon 일간 브리핑",
+        "source": "출처",
+        "background": "배경",
+        "discussion": "커뮤니티 반응",
+        "references": "참고 링크",
+        "tags": "태그",
+        "tag_separator": ", ",
+        "block_title": "**「{title}」**",
+        "selected_items": "수집된 {total}건 중 핵심 이슈 {selected}건을 선별했습니다.",
+        "overview_selected": "수집된 {total}건 중 핵심 이슈 {selected}건을 선별했습니다.",
+        "overview_details": "아래에서 관심 있는 항목만 골라 상세 내용을 확인하세요.",
+        "card_digest_label": "전체 브리핑",
+        "card_read_text": "전체 보기",
+        "item_position": "{index}/{total}번째 항목",
+        "published_at": "{dt.month}월 {dt.day}일 {dt:%H:%M}",
+        "collapsible_empty": "{total}건을 분석했으나 기준 점수를 넘긴 항목이 없습니다.",
+        "collapsible_details": "아래 패널을 펼쳐 전체 브리핑을 확인하세요.",
+        "title_daily": "Horizon {date} 일간 브리핑",
+        "title_overview": "Horizon {date} 요약",
+        "title_collapsible": "Horizon {date} 접기형 브리핑",
+        "wechat_budget_footer": "봇에 메시지를 답장하면 WeChat 발송 한도가 갱신됩니다.",
+        "wechat_test_message": "# Horizon WeChat 테스트\n\n테스트 메시지입니다.",
+        "empty_analyzed": "{total}건을 분석했으나 기준 점수를 넘긴 항목이 없습니다.",
+        "empty_body": (
+            "오늘은 기준을 넘는 주요 이슈가 없습니다. 가능한 원인:\n"
+            "- 구독 중인 원천이 비교적 조용한 하루였습니다.\n"
+            "- 프로필별 AI 점수 컷오프(threshold)가 너무 높게 설정되었습니다.\n"
+            "- 수집 원천을 추가할 필요가 있습니다.\n\n"
+            "권장 조치:\n"
+            "1. 프로필의 threshold 값을 낮춰보세요.\n"
+            "2. 다양한 정보 원천을 추가해 보세요.\n"
+            "3. AI 모델 및 API 키 상태를 확인해 보세요.\n"
+        ),
+    },
 }
 
 
