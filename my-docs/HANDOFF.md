@@ -120,17 +120,16 @@ cd /Users/jin/project/Horizon
 .venv/bin/horizon -c data/config.custom.json
 ```
 
-### 4-3. 현재 운영 설정 요약 (`data/config.json`)
-* **LLM:** `gemini` / `gemini-3.5-flash-lite` (`api_key_env: "GOOGLE_API_KEY"`)
-* **출력 언어:** `["ko"]`
+### 4-3. 현재 운영 설정 요약 (`data/config.json` & `data/config.github.json`)
+* **LLM (4모델 자동 Failover 체인):** `gemini-3.5-flash-lite` → `gemini-3.5-flash` → `gemini-3.1-flash-lite` → `gemini-3.7-flash` (`api_key_env: "GOOGLE_API_KEY"`)
+* **출력 언어:** `["ko"]` (UI 고정 라벨 포함 100% 한국어)
 * **속도 제한 대응 (Gemini 무료 티어 15 RPM 기준):**
   * `analysis_concurrency: 1`, `enrichment_concurrency: 1`, `throttle_sec: 4.2`
-  * *(유료 티어 전환 시 `concurrency: 5`, `throttle_sec: 0.2`로 올리면 30초 내 완료 가능)*
-* **활성 수집 원천 (보안 · IT · AI):**
-  * **보안:** Krebs on Security, Schneier on Security, The Hacker News (Security)
-  * **IT / 오픈소스:** GitHub Trending Daily, GeekNews(국내), Hacker News(상위 10건, 100점↑), LWN.net, Rust Blog, GitHub Releases(`uv`, `rust`, `vllm`)
-  * **AI:** Simon Willison 블로그 (+ HN/GeekNews/vLLM)
-* **선별 기준:** `tech-news` 6.0점 이상, `tech-blog` 5.5점 이상, 최종 최대 `max_items: 5`
+* **활성 수집 원천 (국내 보안 · 글로벌 레드팀 · AI/개발):**
+  * **국내 보안 (`kr-security`, 최대 5건):** 보안뉴스(`allArticle.xml`), 데일리시큐, KISA KNVD 보안공지, Google News KR(이데일리·전자신문·지디넷 보안 사건사고 쿼리)
+  * **글로벌 레드팀·보안 (`redteam-sec`, 최대 7건):** The Hacker News, BleepingComputer, PortSwigger Research, Google Project Zero, Krebs on Security, Schneier on Security, LWN.net
+  * **AI · 개발 (`ai-dev-trend`, 최대 5건):** Hacker News(상위 15건), GitHub Trending Daily, GeekNews, Simon Willison, GitHub Releases(`vllm`, `uv`, `rust`)
+* **알림 & 배포:** Slack Incoming Webhook(`summary_and_items`, `overview_position: "last"`) + GitHub Actions (`bitifij/Horizon`, 매일 `22:15 UTC` = `07:15 KST` 자동 실행 → `gh-pages` 배포)
 
 ### 4-4. 시크릿 및 보안 관리
 * 모든 API 키는 `.env`에만 보관하며 `data/config.json`에는 **환경변수 이름**(`"GOOGLE_API_KEY"`) 또는 `${VAR_NAME}` 참조만 기록합니다.
