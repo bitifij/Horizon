@@ -2,10 +2,10 @@ name: Daily Horizon Summary
 
 on:
   schedule:
-    # 22:15 UTC = 07:15 KST (아침 브리핑)
-    - cron: '15 22 * * *'
-    # 09:15 UTC = 18:15 KST (저녁 브리핑)
-    - cron: '15 9 * * *'
+    # 22:00 UTC = 07:00 KST (아침 브리핑)
+    - cron: '0 22 * * *'
+    # 09:00 UTC = 18:00 KST (저녁 브리핑)
+    - cron: '0 9 * * *'
   workflow_dispatch:      # 수동 실행 지원
 
 jobs:
@@ -46,14 +46,56 @@ jobs:
           echo "DATE=${KST_DATE}" >> "$GITHUB_ENV"
           echo "HORIZON_EDITION=${EDITION}" >> "$GITHUB_ENV"
 
-      - name: Run Horizon (12h window)
+      - name: Restore past digests for history_search
+        run: |
+          git fetch --depth=1 origin gh-pages || true
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          out_dir = Path("data/summaries")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          ls = subprocess.run(
+              ["git", "ls-tree", "--name-only", "origin/gh-pages", "_posts/"],
+              capture_output=True,
+              text=True,
+          )
+          if ls.returncode != 0:
+              print("No origin/gh-pages _posts/ found; skipping history restore.")
+              raise SystemExit(0)
+
+          pat = re.compile(r"^_posts/(\d{4}-\d{2}-\d{2})-summary-(.+)\.md$")
+          fm_pat = re.compile(r"\A---\s*\n.*?\n---\s*\n", re.DOTALL)
+          raw_pat = re.compile(r"\{%-?\s*(?:raw|endraw)\s*-?%\}\n?")
+          restored = 0
+          for rel_path in ls.stdout.splitlines():
+              m = pat.match(rel_path.strip())
+              if not m:
+                  continue
+              show = subprocess.run(
+                  ["git", "show", f"origin/gh-pages:{rel_path}"],
+                  capture_output=True,
+                  text=True,
+              )
+              if show.returncode != 0:
+                  continue
+              content = fm_pat.sub("", show.stdout, count=1)
+              content = raw_pat.sub("", content).lstrip()
+              dest = out_dir / f"horizon-{m.group(1)}-{m.group(2)}.md"
+              dest.write_text(content, encoding="utf-8")
+              restored += 1
+          print(f"Restored {restored} past digest(s) into {out_dir}")
+          PY
+
+      - name: Run Horizon (14h window with 2h overlap)
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HORIZON_WEBHOOK_URL: ${{ secrets.HORIZON_WEBHOOK_URL }}
           HORIZON_EDITION: ${{ env.HORIZON_EDITION }}
-        run: uv run horizon --hours 12
+        run: uv run horizon --hours 14
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

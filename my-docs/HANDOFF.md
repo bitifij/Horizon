@@ -7,7 +7,7 @@
 * **운영 레포지토리:** `https://github.com/bitifij/Horizon` (Upstream: `https://github.com/Thysrael/Horizon`)
 * **웹 아카이브:** `https://bitifij.github.io/Horizon/`
 * **실행 런타임:** Python 3.12+ (`uv`), GitHub Actions (`ubuntu-latest`)
-* **발행 주기:** 매일 2회 (`07:15 KST` 오전판 / `18:15 KST` 오후판, 직전 12시간 수집)
+* **발행 주기:** 매일 2회 (`07:00 KST` 오전판 / `18:00 KST` 오후판, 직전 14시간 수집 — 2시간 오버랩)
 
 ---
 
@@ -16,9 +16,9 @@
 | 연동 대상 | 인증 방식 / 시크릿 키 | 호출 단계 및 책임 | Rate Limit 및 과금 정책 |
 | :--- | :--- | :--- | :--- |
 | **Google Gemini API** | `GOOGLE_API_KEY`<br>(로컬 `.env`, GitHub Secrets) | 1. **프로필 분류 (`ContentClassifier`):** 복수 후보 프로필이 지정된 항목의 섹션 라우팅<br>2. **1차 평가 (`ContentAnalyzer`):** 프로필 루브릭 기반 0~10점 채점 및 노이즈 필터링<br>3. **토픽 중복 병합 (`DigestSelector`):** 상이한 매체의 동일 사건 기사 병합<br>4. **2차 맥락 보강 및 요약 (`ContentEnricher`):** 검색 툴 쿼리 수립 및 최종 한국어 블록 작성 | Free Tier 15 RPM 제한<br>(`concurrency: 1`, `throttle_sec: 4.2`, 4개 모델 자동 Failover 적용) |
-| **Slack Incoming Webhook** | `HORIZON_WEBHOOK_URL`<br>(로컬 `.env`, GitHub Secrets) | 최종 생성된 한국어 브리핑을 Slack으로 단방향 HTTPS POST 전송 (`summary_and_items` 모드). 파이프라인 실패 시 장애 알림 전송. | 무료 (메시지당 3,500자 분할 전송) |
+| **Slack Incoming Webhook** | `HORIZON_WEBHOOK_URL`<br>(로컬 `.env`, GitHub Secrets) | 최종 생성된 한국어 브리핑을 Slack으로 단방향 HTTPS POST 전송 (`platform: "slack"`, `mrkdwn` 자동 변환, `summary_and_items` 모드, 웹 아카이브 링크 포함). 파이프라인 실패 시 장애 알림 전송. | 무료 (메시지당 3,400자 분할 전송) |
 | **GitHub Actions / Pages** | `GITHUB_TOKEN`<br>(GitHub Actions 자동 주입) | 스케줄 기반 워크플로우 실행 및 생성된 Markdown 문서를 `gh-pages` 브랜치로 자동 커밋·배포. | Public 레포지토리 기준 무료 |
-| **RSS / Atom 피드 (13종)** | 인증 불필요 (공개 피드) | 국내 보안(보안뉴스, 데일리시큐, KISA KNVD), 글로벌 레드팀(THN, BleepingComputer, PortSwigger, Project Zero, Krebs, Schneier, LWN), AI·개발(GitHub Trending, GeekNews, Simon Willison) 수집. | 무료 |
+| **RSS / Atom 피드 (15종)** | 인증 불필요 (공개 피드) | 국내 보안(보안뉴스, 데일리시큐, KISA KNVD 보안공지/공개 취약점), 글로벌 레드팀(CISA Advisories, THN, BleepingComputer, PortSwigger, Project Zero, Krebs, Schneier, LWN), AI·개발(GitHub Trending, GeekNews, Simon Willison) 수집. | 무료 |
 | **Google News RSS Search** | 인증 불필요 (공개 엔드포인트) | 보안 전용 RSS가 없는 국내 주요 매체(이데일리, 전자신문, 지디넷) 대상 보안 사건사고 키워드 기반 검색 수집 (`hl=ko&gl=KR`). | 무료 (회당 최대 12건) |
 | **Hacker News Firebase API** | 인증 불필요 (공개 REST API) | Hacker News 인기 게시물 상위 15건(100점 이상) 및 상위 댓글 수집. | 무료 |
 | **GitHub REST API** | 인증 불필요 (공개 Releases) | `vllm-project/vllm`, `astral-sh/uv`, `rust-lang/rust` 신규 릴리스 노트 수집. | 무료 |
@@ -31,8 +31,8 @@
 ### 3-1. 스케줄 및 에디션 분리 정책
 * **워크플로우:** `.github/workflows/daily-summary.yml`
 * **실행 시각:**
-  * 오전판 (`HORIZON_EDITION=am`): `15 22 * * *` (UTC) = `07:15 KST` / `--hours 12` (야간 글로벌 보안·AI 이슈 중심)
-  * 오후판 (`HORIZON_EDITION=pm`): `15 9 * * *` (UTC) = `18:15 KST` / `--hours 12` (주간 국내 보안 사건사고·공지 중심)
+  * 오전판 (`HORIZON_EDITION=am`): `0 22 * * *` (UTC) = `07:00 KST` / `--hours 14` (야간 글로벌 보안·AI 이슈 중심, cron 지연 대비 2시간 오버랩)
+  * 오후판 (`HORIZON_EDITION=pm`): `0 9 * * *` (UTC) = `18:00 KST` / `--hours 14` (주간 국내 보안 사건사고·공지 중심, cron 지연 대비 2시간 오버랩)
 * **산출물 파일명 규칙 (동일 날짜 덮어쓰기 방지):**
   * 로컬 아카이브: `data/summaries/horizon-YYYY-MM-DD-{am|pm}-ko.md`
   * GitHub Pages: `docs/_posts/YYYY-MM-DD-summary-{am|pm}-ko.md` (제목: `Horizon Summary: YYYY-MM-DD 아침|저녁 (KO)`)
@@ -53,13 +53,14 @@
 
 ```text
 [main 브랜치] (코드 · 프로필 · 워크플로우)
-      │  매일 07:15 / 18:15 KST (on.schedule) 또는 수동 실행 (workflow_dispatch)
+      │  매일 07:00 / 18:00 KST (on.schedule) 또는 수동 실행 (workflow_dispatch)
       ▼
 [GitHub Actions: ubuntu-latest] (.github/workflows/daily-summary.yml)
       │  1. data/config.github.json → data/config.json 복사
-      │  2. secrets.* (GOOGLE_API_KEY, HORIZON_WEBHOOK_URL) 환경변수 주입
-      │  3. uv run horizon --hours 12 실행 → docs/_posts/YYYY-MM-DD-summary-{am|pm}-ko.md 생성
-      │  4. peaceiris/actions-gh-pages@v4 (publish_dir: ./docs, keep_files: true, enable_jekyll: true)
+      │  2. origin/gh-pages _posts/*.md → data/summaries/horizon-*.md 복원 (history_search용)
+      │  3. secrets.* (GOOGLE_API_KEY, HORIZON_WEBHOOK_URL) 환경변수 주입
+      │  4. uv run horizon --hours 14 실행 → docs/_posts/YYYY-MM-DD-summary-{am|pm}-ko.md 생성
+      │  5. peaceiris/actions-gh-pages@v4 (publish_dir: ./docs, keep_files: true, enable_jekyll: true)
       ▼
 [gh-pages 브랜치] (Markdown · _config.yml · CSS/JS 누적 저장)
       │  푸시 감지 시 GitHub 내장 Jekyll 자동 빌드 (pages build and deployment)
@@ -68,7 +69,7 @@
 ```
 
 ### 4-1. GitHub Actions 핵심 설정 (`.github/workflows/daily-summary.yml`)
-* **트리거 (`on`):** `schedule` (`cron`은 UTC 기준: `15 22 * * *` = `07:15 KST`, `15 9 * * *` = `18:15 KST`) 및 `workflow_dispatch`(Actions 탭 수동 실행 버튼).
+* **트리거 (`on`):** `schedule` (`cron`은 UTC 기준: `0 22 * * *` = `07:00 KST`, `0 9 * * *` = `18:00 KST`) 및 `workflow_dispatch`(Actions 탭 수동 실행 버튼).
 * **권한 (`permissions`):** `contents: write` — `gh-pages` 브랜치 커밋·푸시 권한. (`GITHUB_TOKEN`은 GitHub가 실행 시 자동 주입)
 * **시크릿 등록 경로:** `Settings → Secrets and variables → Actions → New repository secret` (`GOOGLE_API_KEY`, `HORIZON_WEBHOOK_URL`). 워크플로우 로그에는 `***`로 마스킹됩니다.
 
@@ -107,7 +108,7 @@
 | :--- | :--- | :--- |
 | **`main` Push 포함** | `data/config.github.json` | GitHub Actions 운영 설정 (시크릿 값 대신 환경변수명만 참조) |
 | **`main` Push 포함** | `profiles/{kr-security,redteam-sec,ai-dev-trend}/*` | Actions 러너가 참조하는 맞춤형 프로필 3종 |
-| **`main` Push 포함** | `src/ai/localization.py`<br>`src/storage/manager.py`<br>`src/services/pages.py` | 한국어 UI 라벨 및 `am`/`pm` 파일명 분리용 최소 패치 (3개 파일) |
+| **`main` Push 포함** | `src/ai/localization.py`<br>`src/storage/manager.py`<br>`src/services/pages.py`<br>`src/services/webhook.py` | 한국어 UI 라벨, `am`/`pm` 파일명 분리, Slack `mrkdwn` 변환용 최소 패치 (4개 파일) |
 | **`main` Push 포함** | `.github/workflows/daily-summary.yml` | 정기 실행 스케줄, 시크릿 매핑 및 `gh-pages` 배포 정의 |
 | **`main` Push 포함** | `docs/_config.yml`, `docs/index.md`, `docs/assets/js/horizon.js` | GitHub Pages Jekyll 설정, 한국어 인덱스 및 UI 스크립트 |
 | **`main` Push 포함** | `my-docs/*` | 원본 `docs/`와 구분된 운영·기술 문서 (민감 정보 없음; Public 공개 주의) |

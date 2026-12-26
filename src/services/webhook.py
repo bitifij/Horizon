@@ -152,15 +152,46 @@ def _format_markdown_for_webhook(value: str) -> str:
     return clean_app_summary_markdown(value)
 
 
+_CODE_SPAN_RE = re.compile(r"(```[\s\S]*?```|`[^`\n]+`)")
+_MD_LINK_RE = re.compile(r"\[((?:\\.|[^\\\]])+)\]\((https?://[^\s)]+)\)")
+_MD_HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
+_MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+_GFM_ESCAPE_RE = re.compile(r"\\([()\[\].])")
+
+
+def _markdown_to_slack_mrkdwn(value: str) -> str:
+    """Convert cleaned Markdown into Slack mrkdwn syntax."""
+    cleaned = clean_app_summary_markdown(value)
+    parts = _CODE_SPAN_RE.split(cleaned)
+    for idx in range(0, len(parts), 2):
+        segment = parts[idx]
+        segment = _MD_LINK_RE.sub(
+            lambda m: f"<{m.group(2)}|{_GFM_ESCAPE_RE.sub(r'\1', m.group(1))}>",
+            segment,
+        )
+        segment = _MD_HEADING_RE.sub(r"*\1*", segment)
+        segment = _MD_BOLD_RE.sub(r"*\1*", segment)
+        segment = _GFM_ESCAPE_RE.sub(r"\1", segment)
+        parts[idx] = segment
+    return "".join(parts)
+
+
 def _prepare_variables_for_body(
-    raw_body: Union[str, dict, list, None], variables: dict
+    raw_body: Union[str, dict, list, None],
+    variables: dict,
+    *,
+    platform: str = "generic",
 ) -> dict:
     """Apply webhook-safe variable formatting before body rendering."""
     if raw_body is None or "summary" not in variables:
         return variables
 
     prepared = dict(variables)
-    prepared["summary"] = _format_markdown_for_webhook(str(variables["summary"]))
+    raw_summary = str(variables["summary"])
+    if platform == "slack":
+        prepared["summary"] = _markdown_to_slack_mrkdwn(raw_summary)
+    else:
+        prepared["summary"] = _format_markdown_for_webhook(raw_summary)
     return prepared
 
 
@@ -316,7 +347,9 @@ class WebhookNotifier:
             raw_body = feishu.TEXT_CARD_TEMPLATE
         if not raw_body and self._is_wecom():
             raw_body = wecom.DEFAULT_MARKDOWN_BODY
-        body_variables = _prepare_variables_for_body(raw_body, variables)
+        body_variables = _prepare_variables_for_body(
+            raw_body, variables, platform=self.config.platform
+        )
 
         if raw_body:
             if isinstance(raw_body, (dict, list)):

@@ -111,6 +111,20 @@
         "profile": "kr-security"
       },
       {
+        "name": "KISA KNVD 공개 취약점",
+        "url": "https://knvd.krcert.or.kr/rss/security/info",
+        "enabled": true,
+        "category": "kr-security",
+        "profile": "kr-security"
+      },
+      {
+        "name": "CISA Cybersecurity Advisories",
+        "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+        "enabled": true,
+        "category": "redteam-sec",
+        "profile": "redteam-sec"
+      },
+      {
         "name": "The Hacker News",
         "url": "https://feeds.feedburner.com/TheHackersNews",
         "enabled": true,
@@ -157,7 +171,7 @@
         "url": "https://lwn.net/headlines/rss",
         "enabled": true,
         "category": "redteam-sec",
-        "profile": ["redteam-sec", "ai-dev-trend"]
+        "profile": "redteam-sec"
       },
       {
         "name": "GitHub Trending - Daily",
@@ -171,14 +185,14 @@
         "url": "https://news.hada.io/rss/news",
         "enabled": true,
         "category": "ai-dev-trend",
-        "profile": ["ai-dev-trend", "redteam-sec"]
+        "profile": "ai-dev-trend"
       },
       {
         "name": "Simon Willison",
         "url": "https://simonwillison.net/atom/everything/",
         "enabled": true,
         "category": "ai-dev-trend",
-        "profile": ["ai-dev-trend", "redteam-sec"]
+        "profile": "ai-dev-trend"
       }
     ],
     "google_news": {
@@ -246,12 +260,12 @@
     "url_env": "HORIZON_WEBHOOK_URL",
     "delivery": "summary_and_items",
     "overview_position": "last",
-    "platform": "generic",
+    "platform": "slack",
     "layout": "markdown",
     "fallback_layout": "markdown",
     "languages": ["ko"],
     "request_body": {
-      "text": "*#{message_title}*\n\n#{summary?limit=3500&split=\n\n}"
+      "text": "*#{message_title}*\n\n#{summary?limit=3400&split=\n\n}\n\n<https://bitifij.github.io/Horizon/|웹 아카이브에서 전체 보기>"
     },
     "headers": ""
   },

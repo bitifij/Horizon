@@ -1785,3 +1785,37 @@ class TestWeComWebhook:
             summary="english", important_items=[_make_item()], all_items_count=1,
             date="2026-12-25", lang="en", summarizer=DailySummarizer(),
         ) == []
+
+
+class TestSlackMrkdwnFormatting:
+    def test_slack_converts_links_headings_bold_anchors_and_escapes(self):
+        raw = (
+            '<a id="item-1"></a>\n'
+            "### [Freenet 1.0 \\(Rust\\) 출시](https://example.com/freenet) ⭐️ 8.0/10\n\n"
+            "러스트\\(Rust\\) 기반 재작성.\n\n"
+            "**태그**: `#rust`, `keep\\(code\\)`"
+        )
+        prepared = _prepare_variables_for_body(
+            {"text": "#{summary}"}, {"summary": raw}, platform="slack"
+        )
+        out = prepared["summary"]
+        assert '<a id="item-1">' not in out
+        assert "*<https://example.com/freenet|Freenet 1.0 (Rust) 출시> ⭐️ 8.0/10*" in out
+        assert "러스트(Rust) 기반 재작성." in out
+        assert "*태그*: `#rust`, `keep\\(code\\)`" in out
+        assert "[Freenet" not in out
+
+    def test_generic_platform_preserves_standard_markdown(self):
+        raw = (
+            '<a id="item-1"></a>\n'
+            "### [Title](https://example.com)\n\n"
+            "**태그**: `#sec`"
+        )
+        prepared = _prepare_variables_for_body(
+            {"text": "#{summary}"}, {"summary": raw}, platform="generic"
+        )
+        out = prepared["summary"]
+        assert '<a id="item-1">' not in out
+        assert "### [Title](https://example.com)" in out
+        assert "**태그**: `#sec`" in out
+
