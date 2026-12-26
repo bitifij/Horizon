@@ -47,9 +47,81 @@
 
 ---
 
-## 4. 주요 관리 대상 파일
+## 4. GitHub Actions 및 GitHub Pages 배포 아키텍처
 
-업스트림 코어 엔진(`src/`) 및 테스트 스위트(`tests/`)는 유지하며, 운영 변경 시 아래 파일만 관리합니다.
+본 시스템은 별도 웹 서버 없이 **GitHub Actions(스케줄 실행)**, **브랜치 분리(`main` / `gh-pages`)**, **GitHub Pages(정적 호스팅 + Jekyll 빌드)** 조합으로 운영됩니다.
+
+```text
+[main 브랜치] (코드 · 프로필 · 워크플로우)
+      │  매일 07:15 / 18:15 KST (on.schedule) 또는 수동 실행 (workflow_dispatch)
+      ▼
+[GitHub Actions: ubuntu-latest] (.github/workflows/daily-summary.yml)
+      │  1. data/config.github.json → data/config.json 복사
+      │  2. secrets.* (GOOGLE_API_KEY, HORIZON_WEBHOOK_URL) 환경변수 주입
+      │  3. uv run horizon --hours 12 실행 → docs/_posts/YYYY-MM-DD-summary-{am|pm}-ko.md 생성
+      │  4. peaceiris/actions-gh-pages@v4 (publish_dir: ./docs, keep_files: true, enable_jekyll: true)
+      ▼
+[gh-pages 브랜치] (Markdown · _config.yml · CSS/JS 누적 저장)
+      │  푸시 감지 시 GitHub 내장 Jekyll 자동 빌드 (pages build and deployment)
+      ▼
+[GitHub Pages CDN] https://bitifij.github.io/Horizon/ (HTTPS 자동 제공)
+```
+
+### 4-1. GitHub Actions 핵심 설정 (`.github/workflows/daily-summary.yml`)
+* **트리거 (`on`):** `schedule` (`cron`은 UTC 기준: `15 22 * * *` = `07:15 KST`, `15 9 * * *` = `18:15 KST`) 및 `workflow_dispatch`(Actions 탭 수동 실행 버튼).
+* **권한 (`permissions`):** `contents: write` — `gh-pages` 브랜치 커밋·푸시 권한. (`GITHUB_TOKEN`은 GitHub가 실행 시 자동 주입)
+* **시크릿 등록 경로:** `Settings → Secrets and variables → Actions → New repository secret` (`GOOGLE_API_KEY`, `HORIZON_WEBHOOK_URL`). 워크플로우 로그에는 `***`로 마스킹됩니다.
+
+### 4-2. GitHub Pages 활성화 및 브랜치 분리 정책
+* **`main` vs `gh-pages`:** 소스코드·프로필·설정은 `main`에만 유지하고, 일일 발행 산출물은 `gh-pages` 브랜치에만 누적(`keep_files: true`)하여 `main` 커밋 이력을 오염시키지 않습니다.
+* **최초 1회 활성화:**
+  * 웹 UI: `Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: gh-pages / (root) → Save`
+  * CLI (`gh` API):
+    ```bash
+    gh api -X POST repos/bitifij/Horizon/pages \
+      -f "source[branch]=gh-pages" \
+      -f "source[path]=/"
+    ```
+* **주의:** Fork 직후에는 원작자(`Thysrael/Horizon`)의 과거 영문/중문 포스트가 `gh-pages`에 함께 복제되므로, 운영 전환 시 과거 포스트를 정리하고 `lang: ko` 전용 인덱스를 유지합니다.
+
+---
+
+## 5. Jekyll HTML 변환 및 웹 UI 커스터마이징 가이드
+
+현재는 `enable_jekyll: true` 설정으로 GitHub 내장 Jekyll이 `_posts/*.md`를 정적 HTML로 자동 변환합니다. 디자인·레이아웃·빌드 엔진은 아래 4단계로 제어할 수 있습니다.
+
+| 단계 | 수정 대상 | 제어 가능 범위 |
+| :--- | :--- | :--- |
+| **1. 테마 교체** | `docs/_config.yml` (`theme:` / `remote_theme:`) | 기본 테마(`jekyll-theme-cayman`)를 다른 Jekyll 테마로 교체. `url: "https://bitifij.github.io"`, `baseurl: "/Horizon"`, `future: true`(KST 날짜 선행 발행 허용) 유지 필요 |
+| **2. 목록·CSS/JS 커스터마이징** *(현재 방식)* | `docs/index.md`<br>`docs/_includes/head-custom.html`<br>`docs/assets/css/horizon.css`<br>`docs/assets/js/horizon.js` | `docs/index.md`의 Liquid 필터(`site.posts | where: "lang", "ko"`)로 표시 대상 제어. CSS/JS로 점수 배지, 한국어 `태그:` 및 `google_news ·` 출처 스타일, 불필요한 `EN/中文` 토글 숨김 처리 |
+| **3. HTML 뼈대 재작성** | `docs/_layouts/default.html` *(신규 생성)* | 테마 기본 레이아웃을 오버라이드하여 `<header>`, 사이드바, 목차, `{{ content }}` 배치 등 최종 HTML 마크업 구조를 직접 설계 |
+| **4. Jekyll 비활성화 (커스텀 빌드)** | `enable_jekyll: false` 또는 `docs/.nojekyll` 추가 | Jekyll 변환을 중지하고 Python(Jinja2)·React·Vite·Astro 등으로 직접 생성한 정적 HTML/JS 번들을 `gh-pages`에 배포 |
+
+---
+
+## 6. GitHub Push 포함·제외 기준
+
+원격 저장소 반영 대상은 **실행 필수 여부**와 **민감 정보·로컬 산출물 여부** 기준으로 분리합니다.
+
+| 구분 | 대상 경로 | 기준 및 사유 |
+| :--- | :--- | :--- |
+| **`main` Push 포함** | `data/config.github.json` | GitHub Actions 운영 설정 (시크릿 값 대신 환경변수명만 참조) |
+| **`main` Push 포함** | `profiles/{kr-security,redteam-sec,ai-dev-trend}/*` | Actions 러너가 참조하는 맞춤형 프로필 3종 |
+| **`main` Push 포함** | `src/ai/localization.py`<br>`src/storage/manager.py`<br>`src/services/pages.py` | 한국어 UI 라벨 및 `am`/`pm` 파일명 분리용 최소 패치 (3개 파일) |
+| **`main` Push 포함** | `.github/workflows/daily-summary.yml` | 정기 실행 스케줄, 시크릿 매핑 및 `gh-pages` 배포 정의 |
+| **`main` Push 포함** | `docs/_config.yml`, `docs/index.md`, `docs/assets/js/horizon.js` | GitHub Pages Jekyll 설정, 한국어 인덱스 및 UI 스크립트 |
+| **`main` Push 포함** | `my-docs/*` | 원본 `docs/`와 구분된 운영·기술 문서 (민감 정보 없음; Public 공개 주의) |
+| **`gh-pages` 전용** | `_posts/YYYY-MM-DD-summary-{am|pm}-ko.md` 및 정적 `docs/` | Actions 자동 배포로 누적되는 발행 산출물 (`main` 미포함) |
+| **제외 (`.gitignore`)** | `.env` | 실제 `GOOGLE_API_KEY`, `HORIZON_WEBHOOK_URL` 보관 (GitHub은 Repository Secrets 사용) |
+| **제외 (`.gitignore`)** | `data/config.json` | 로컬 테스트용 설정 파일 |
+| **제외 (`.gitignore`)** | `.venv/`, `__pycache__/` | 로컬 Python 가상환경 및 바이트코드 캐시 |
+| **제외 (`.gitignore`)** | `data/summaries/`, 로컬 `docs/_posts/` | 로컬 수동 실행으로 생성된 일회성 브리핑 산출물 |
+
+---
+
+## 7. 주요 관리 대상 파일
+
+업스트림 코어 엔진(`src/` 나머지) 및 테스트 스위트(`tests/`)는 유지하며, 운영 변경 시 아래 파일만 관리합니다.
 
 | 경로 | 관리 목적 | Git 추적 |
 | :--- | :--- | :---: |
@@ -58,10 +130,11 @@
 | `data/config.json` | 로컬 테스트용 설정 (`config.github.json`과 동기화 유지) | 미추적 (`.gitignore`) |
 | `profiles/{kr-security,redteam-sec,ai-dev-trend}/` | 프로필별 라우팅(`match.md`), 채점(`analysis.md`), 요약(`enrichment.md`), 블록 권한(`profile.json`) | 추적 |
 | `.github/workflows/daily-summary.yml` | 실행 스케줄, 수집 시간창, `gh-pages` 배포 정의 | 추적 |
+| `docs/_config.yml`, `docs/index.md`, `docs/assets/js/horizon.js` | GitHub Pages 호스트/Jekyll 설정, 한국어 브리핑 목록 필터 및 UI 스타일링 | 추적 |
 
 ---
 
-## 5. 운영 Runbook
+## 8. 운영 Runbook
 
 ```bash
 cd /Users/jin/project/Horizon
@@ -85,7 +158,7 @@ gh run list --workflow=daily-summary.yml --repo bitifij/Horizon --limit 5
 
 ---
 
-## 6. 장애 대응 및 트러블슈팅
+## 9. 장애 대응 및 트러블슈팅
 
 | 증상 / 오류 코드 | 원인 | 대응 방안 (현재 적용 상태) |
 | :--- | :--- | :--- |
