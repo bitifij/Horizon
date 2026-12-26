@@ -27,22 +27,28 @@
     paragraphs.forEach(function (p) {
       var text = p.textContent.trim();
 
-      // Tag line: starts with Tags, 标签 or الوسوم (bold prefix rendered by Markdown)
-      if (/^(Tags|标签|الوسوم)\s*:/.test(text)) {
+      // Tag line: starts with Tags, 태그, 标签 or الوسوم (bold prefix rendered by Markdown)
+      if (/^(Tags|태그|标签|الوسوم)\s*:/.test(text)) {
         p.classList.add('tag-line');
         return;
       }
 
       // Source line: pattern like "source · site · date"
-      if (/^(rss|reddit|github|hackernews|hn|telegram)\s*·/i.test(text)) {
+      if (/^(rss|reddit|github|hackernews|hn|telegram|google_news)\s*·/i.test(text)) {
         p.classList.add('source-line');
         return;
       }
     });
   }
 
-  /** Set up EN/中文 language toggle as a page-level control */
+  /** Set up EN/中文 language toggle only when bilingual sections or article paths exist */
   function setupLanguageToggle() {
+    var zhSection = document.getElementById('lang-zh');
+    var enSection = document.getElementById('lang-en');
+    var path = window.location.pathname.replace(/\/$/, '');
+    var isBilingualArticle = /-(?:zh|en)(?:\.html)?$/.test(path);
+    if (!zhSection && !enSection && !isBilingualArticle) return;
+
     // Create toggle buttons
     var toggle = document.createElement('div');
     toggle.className = 'lang-toggle';
@@ -77,8 +83,6 @@
     }
 
     // Index page: toggle lang-section visibility
-    var zhSection = document.getElementById('lang-zh');
-    var enSection = document.getElementById('lang-en');
 
     function showSection(lang) {
       if (!zhSection || !enSection) return;
