@@ -158,7 +158,9 @@ class StorageManager:
         return self.config_path
 
     def save_daily_summary(self, date: str, markdown: str, language: str = "en") -> Path:
-        filename = f"horizon-{date}-{language}.md"
+        edition = re.sub(r"[^a-z0-9_-]", "", os.getenv("HORIZON_EDITION", "").strip().lower())
+        suffix = f"-{edition}-{language}" if edition else f"-{language}"
+        filename = f"horizon-{date}{suffix}.md"
         filepath = safe_output_path(self.summaries_dir, filename)
 
         atomic_write_text(filepath, markdown)

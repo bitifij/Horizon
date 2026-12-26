@@ -1,6 +1,7 @@
 """Write a daily digest as a Jekyll post for GitHub Pages."""
 
 import html
+import os
 import re
 from pathlib import Path
 
@@ -34,11 +35,14 @@ def _pages_post_body(content: str, language: str) -> str:
 def save_pages_post(summary: str, date: str, lang: str) -> Path:
     posts = Path("docs/_posts")
     posts.mkdir(parents=True, exist_ok=True)
-    path = safe_output_path(posts, f"{date}-summary-{lang}.md")
+    edition = re.sub(r"[^a-z0-9_-]", "", os.getenv("HORIZON_EDITION", "").strip().lower())
+    filename = f"{date}-summary-{edition}-{lang}.md" if edition else f"{date}-summary-{lang}.md"
+    edition_label = {"am": " 아침", "pm": " 저녁"}.get(edition, f" {edition.upper()}" if edition else "")
+    path = safe_output_path(posts, filename)
     front_matter = (
         "---\n"
         "layout: default\n"
-        f'title: "Horizon Summary: {date} ({lang.upper()})"\n'
+        f'title: "Horizon Summary: {date}{edition_label} ({lang.upper()})"\n'
         f"date: {date}\n"
         f"lang: {lang}\n"
         "---\n\n"
