@@ -7,7 +7,7 @@
 * **운영 레포지토리:** `https://github.com/bitifij/Horizon` (Upstream: `https://github.com/Thysrael/Horizon`)
 * **웹 아카이브:** `https://bitifij.github.io/Horizon/`
 * **실행 런타임:** Python 3.12+ (`uv`), GitHub Actions (`ubuntu-latest`)
-* **발행 주기:** 매일 2회 (`07:00 KST` 오전판 / `18:00 KST` 오후판, 직전 14시간 수집 — 2시간 오버랩)
+* **발행 주기:** 매일 2회 (`06:37 KST` 오전판 / `17:43 KST` 오후판, 직전 14시간 수집 — 정각 큐 폭주 회피 및 2시간 오버랩)
 
 ---
 
@@ -31,8 +31,8 @@
 ### 3-1. 스케줄 및 에디션 분리 정책
 * **워크플로우:** `.github/workflows/daily-summary.yml`
 * **실행 시각:**
-  * 오전판 (`HORIZON_EDITION=am`): `0 22 * * *` (UTC) = `07:00 KST` / `--hours 14` (야간 글로벌 보안·AI 이슈 중심, cron 지연 대비 2시간 오버랩)
-  * 오후판 (`HORIZON_EDITION=pm`): `0 9 * * *` (UTC) = `18:00 KST` / `--hours 14` (주간 국내 보안 사건사고·공지 중심, cron 지연 대비 2시간 오버랩)
+  * 오전판 (`HORIZON_EDITION=am`): `37 21 * * *` (UTC) = `06:37 KST` / `--hours 14` (야간 글로벌 보안·AI 이슈 중심, 정각 폭주 회피 및 cron 지연 대비 2시간 오버랩)
+  * 오후판 (`HORIZON_EDITION=pm`): `43 8 * * *` (UTC) = `17:43 KST` / `--hours 14` (주간 국내 보안 사건사고·공지 중심, 정각 폭주 회피 및 cron 지연 대비 2시간 오버랩)
 * **산출물 파일명 규칙 (동일 날짜 덮어쓰기 방지):**
   * 로컬 아카이브: `data/summaries/horizon-YYYY-MM-DD-{am|pm}-ko.md`
   * GitHub Pages: `docs/_posts/YYYY-MM-DD-summary-{am|pm}-ko.md` (제목: `Horizon Summary: YYYY-MM-DD 아침|저녁 (KO)`)
@@ -53,7 +53,7 @@
 
 ```text
 [main 브랜치] (코드 · 프로필 · 워크플로우)
-      │  매일 07:00 / 18:00 KST (on.schedule) 또는 수동 실행 (workflow_dispatch)
+      │  매일 06:37 / 17:43 KST (on.schedule) 또는 수동 실행 (workflow_dispatch)
       ▼
 [GitHub Actions: ubuntu-latest] (.github/workflows/daily-summary.yml)
       │  1. data/config.github.json → data/config.json 복사
@@ -69,7 +69,7 @@
 ```
 
 ### 4-1. GitHub Actions 핵심 설정 (`.github/workflows/daily-summary.yml`)
-* **트리거 (`on`):** `schedule` (`cron`은 UTC 기준: `0 22 * * *` = `07:00 KST`, `0 9 * * *` = `18:00 KST`) 및 `workflow_dispatch`(Actions 탭 수동 실행 버튼).
+* **트리거 (`on`):** `schedule` (`cron`은 UTC 기준: `37 21 * * *` = `06:37 KST`, `43 8 * * *` = `17:43 KST`) 및 `workflow_dispatch`(Actions 탭 수동 실행 버튼).
 * **권한 (`permissions`):** `contents: write` — `gh-pages` 브랜치 커밋·푸시 권한. (`GITHUB_TOKEN`은 GitHub가 실행 시 자동 주입)
 * **시크릿 등록 경로:** `Settings → Secrets and variables → Actions → New repository secret` (`GOOGLE_API_KEY`, `HORIZON_WEBHOOK_URL`). 워크플로우 로그에는 `***`로 마스킹됩니다.
 
@@ -168,3 +168,4 @@ gh run list --workflow=daily-summary.yml --repo bitifij/Horizon --limit 5
 | Slack `HTTP 500 (messages_tab_disabled)` | Slack 앱 DM 대상 Webhook 전송 시 기본 차단 | Slack App 설정 → `App Home` → `Messages Tab` 활성화 완료 (또는 전용 `#채널` 연결) |
 | 보안뉴스 RSS 수집 0건 | 구 피드 URL(`media/news_rss.xml`) 응답 비어 있음 | 정상 피드 URL(`https://www.boannews.com/rss/allArticle.xml`)로 교체 완료 |
 | Reddit 수집 0건 (`302 login`) | 비인증 요청에 대한 로그인 리다이렉트 차단 | `sources.reddit.enabled: false`로 비활성화 및 RSS 원천으로 대체 |
+| GitHub Actions 스케줄 지연 · 조용한 드롭(Silent Drop) | 매시 정각(`:00`) 전 세계 cron 트래픽 폭주로 대기열 지연·누락(별도 알림 없음) | 비정형 분(`37 21 * * *` = `06:37 KST`, `43 8 * * *` = `17:43 KST`)으로 분산 및 `--hours 14` 오버랩 적용. 100% 정시 보장이 필요하면 외부 크론(`cron-job.org` 등)으로 `workflow_dispatch` API 호출 |

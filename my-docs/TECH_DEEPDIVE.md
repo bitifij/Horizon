@@ -82,6 +82,6 @@ flowchart TD
 | `src/services/webhook.py` | 수정 (+36줄) | `platform: "slack"` 전용 `_markdown_to_slack_mrkdwn` 변환기 추가 |
 | `profiles/{kr-security,redteam-sec,ai-dev-trend}/*` | 신규 (12개) | 국내 보안·글로벌 레드팀·AI/개발 맞춤형 라우팅·채점·보강 프롬프트 및 블록 권한 정의 |
 | `data/config.github.json` (`data/config.json`) | 수정 | 수집 원천(RSS 15종), `5/7/5` 프로필 쿼터, 단일 프로필 고정(호출 절감), Gemini 4모델 Failover 체인, Slack `mrkdwn` + Pages 링크 |
-| `.github/workflows/daily-summary.yml` | 신규 | KST 기준 07:00(`am`) / 18:00(`pm`) 2회 크론, `gh-pages` → `data/summaries/` 히스토리 복원, `--hours 14`, `gh-pages` 자동 배포 |
+| `.github/workflows/daily-summary.yml` | 신규 | KST 기준 06:37(`am`) / 17:43(`pm`) 비정형 분 2회 크론, `gh-pages` → `data/summaries/` 히스토리 복원, `--hours 14`, `gh-pages` 자동 배포 |
 | `tests/test_balanced_digest.py`, `tests/test_webhook.py` | 수정 | 신규 프로필 3종 CI 테스트 기대값 갱신 및 Slack `mrkdwn` 변환 단위 테스트 추가 |
 | `my-docs/*` | 신규 (4개) | 업스트림 `docs/`와 격리된 개인 운영·기술 문서 보관 |

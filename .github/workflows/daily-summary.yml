@@ -2,10 +2,10 @@ name: Daily Horizon Summary
 
 on:
   schedule:
-    # 22:00 UTC = 07:00 KST (아침 브리핑)
-    - cron: '0 22 * * *'
-    # 09:00 UTC = 18:00 KST (저녁 브리핑)
-    - cron: '0 9 * * *'
+    # 21:37 UTC = 06:37 KST (아침 브리핑 — 정각 큐 폭주 회피)
+    - cron: '37 21 * * *'
+    # 08:43 UTC = 17:43 KST (저녁 브리핑 — 정각 큐 폭주 회피)
+    - cron: '43 8 * * *'
   workflow_dispatch:      # 수동 실행 지원
 
 jobs:
